@@ -1,0 +1,27 @@
+{
+  "name": "careflow-ai",
+  "version": "1.0.0",
+  "description": "CareFlow AI — Smart Appointment Booking & Priority-Based Queue Management System",
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,magenta\" \"npm run server\" \"npm run client\"",
+    "start": "concurrently -n \"SERVER,CLIENT\" -c \"blue,magenta\" \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm start",
+    "client": "cd client && npm run dev",
+    "seed": "cd server && npm run seed",
+    "test": "cd server && npm test"
+  },
+  "keywords": [
+    "careflow",
+    "healthcare",
+    "queue-management",
+    "appointment-booking",
+    "google-cloud",
+    "vertex-ai",
+    "socket-io"
+  ],
+  "author": "Antigravity Team",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}
