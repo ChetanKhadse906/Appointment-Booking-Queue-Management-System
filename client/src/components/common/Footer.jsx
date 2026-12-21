@@ -1,87 +1,111 @@
 import React from 'react';
+import { Activity, ShieldCheck, HeartPulse, Cloud, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
-    <footer className="no-print bg-surface border-t border-line text-ink-secondary mt-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-line">
-          <div className="md:col-span-4 space-y-2.5">
-            <p className="font-semibold text-base text-ink">CareFlow Medical Center</p>
-            <p className="text-sm text-ink-muted leading-relaxed max-w-[34ch]">
-              Outpatient scheduling, front-desk walk-in check-in, and clear waiting room updates.
+    <footer className="bg-navy-900 text-slate-300 pt-12 pb-8 border-t border-navy-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-navy-800/80">
+          {/* Column 1: Brand & Hackathon */}
+          <div className="md:col-span-1 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-teal-500 flex items-center justify-center text-white font-bold">
+                <Activity className="w-5 h-5" />
+              </div>
+              <span className="font-bold text-lg text-white">CareFlow AI</span>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Smarter Appointments. Transparent Queues. Better Care.
             </p>
-            <p className="text-sm text-ink-muted num-tabular">
-              Hours: Monday to Friday, 9:00 AM to 5:00 PM
-            </p>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-navy-800 border border-navy-700 rounded text-[11px] text-teal-300 font-medium">
+              <Cloud className="w-3.5 h-3.5 text-teal-400" />
+              <span>Google Cloud Hackathon Edition</span>
+            </div>
           </div>
 
-          <div className="md:col-span-3 space-y-2.5">
-            <h3 className="text-sm font-semibold text-ink">Patients</h3>
-            <ul className="space-y-2 text-sm">
+          {/* Column 2: Patient Services */}
+          <div>
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
+              Patient Services
+            </h3>
+            <ul className="space-y-2 text-xs">
               <li>
-                <Link to="/patient/book" className="hover:text-wayfinding-600 transition-colors">
-                  Book a visit
+                <Link to="/patient/book" className="hover:text-teal-400 transition">
+                  Book Doctor Consultation
                 </Link>
               </li>
               <li>
-                <Link to="/patient/queue" className="hover:text-wayfinding-600 transition-colors">
-                  Track your queue
+                <Link to="/public-queue" className="hover:text-teal-400 transition">
+                  Live Public Queue Display
                 </Link>
               </li>
               <li>
-                <Link to="/patient/appointments" className="hover:text-wayfinding-600 transition-colors">
-                  My appointments
+                <Link to="/patient/queue" className="hover:text-teal-400 transition">
+                  Token Tracker & Wait Gauge
                 </Link>
               </li>
               <li>
-                <Link to="/public-queue" className="hover:text-wayfinding-600 transition-colors">
-                  Lobby display board
+                <Link to="/patient/appointments" className="hover:text-teal-400 transition">
+                  My Appointment History
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div className="md:col-span-2 space-y-2.5">
-            <h3 className="text-sm font-semibold text-ink">Staff</h3>
-            <ul className="space-y-2 text-sm">
+          {/* Column 3: Clinical & Staff Workflows */}
+          <div>
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
+              Hospital Operations
+            </h3>
+            <ul className="space-y-2 text-xs">
               <li>
-                <Link to="/receptionist/dashboard" className="hover:text-wayfinding-600 transition-colors">
-                  Front desk
+                <Link to="/receptionist/dashboard" className="hover:text-teal-400 transition">
+                  Receptionist Check-In Hub
                 </Link>
               </li>
               <li>
-                <Link to="/receptionist/walk-in" className="hover:text-wayfinding-600 transition-colors">
-                  Walk-in intake
+                <Link to="/receptionist/walk-in" className="hover:text-teal-400 transition">
+                  Walk-In Patient Registration
                 </Link>
               </li>
               <li>
-                <Link to="/doctor/dashboard" className="hover:text-wayfinding-600 transition-colors">
-                  Doctor queue
+                <Link to="/doctor/dashboard" className="hover:text-teal-400 transition">
+                  Doctor Consultation Console
                 </Link>
               </li>
               <li>
-                <Link to="/admin/dashboard" className="hover:text-wayfinding-600 transition-colors">
-                  Administration
+                <Link to="/admin/dashboard" className="hover:text-teal-400 transition">
+                  Operational Analytics & Audit
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div className="md:col-span-3 space-y-2.5">
-            <h3 className="text-sm font-semibold text-triage-emergency">Emergency care</h3>
-            <p className="text-sm text-ink-muted leading-relaxed">
-              This portal covers scheduled and routine clinic visits. For life-threatening symptoms, call emergency services or visit the nearest emergency department.
+          {/* Column 4: Emergency Notice */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider mb-2 flex items-center gap-1.5 text-red-400">
+              <HeartPulse className="w-4 h-4" />
+              Emergency Escalation
+            </h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              CareFlow AI manages non-critical appointments and standard queues. In the event of acute chest pain, major hemorrhage, or unconsciousness, proceed immediately to the Emergency Room.
             </p>
-            <p className="text-sm font-semibold text-ink num-tabular">
-              Emergency line: 911 / 112
+            <p className="text-xs font-bold text-red-300">
+              Emergency Hotline: 911 / 112
             </p>
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink-muted">
-          <p>CareFlow Medical Center, 2026</p>
-          <p>Clinical priority changes are restricted to authorized medical staff.</p>
+        {/* Bottom bar */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
+          <p>© 2026 CareFlow AI. Built with React, Express, MongoDB Atlas & Google Cloud.</p>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1 text-slate-400">
+              <ShieldCheck className="w-4 h-4 text-teal-400" />
+              Role-Based HIPAA Minded Design
+            </span>
+          </div>
         </div>
       </div>
     </footer>

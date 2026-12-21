@@ -3,7 +3,22 @@ import { useAuth } from '../../context/AuthContext';
 import { getSocket } from '../../services/socket';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import { PriorityBadge } from '../../components/common/QueueBadge';
+import {
+  Stethoscope,
+  Users,
+  Clock,
+  Play,
+  CheckCircle2,
+  PhoneCall,
+  AlertTriangle,
+  Flame,
+  User,
+  ShieldAlert,
+  Radio,
+  FileText,
+  Activity,
+} from 'lucide-react';
+import { PriorityBadge, StatusBadge } from '../../components/common/QueueBadge';
 
 const DoctorDashboard = () => {
   const { user } = useAuth();
@@ -11,6 +26,7 @@ const DoctorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Priority Override Modal
   const [priorityModalEntry, setPriorityModalEntry] = useState(null);
   const [newPriority, setNewPriority] = useState('urgent');
   const [priorityReason, setPriorityReason] = useState('');
@@ -18,7 +34,11 @@ const DoctorDashboard = () => {
   const fetchDoctorQueue = async () => {
     if (!user) return;
     try {
-      let docId = user.doctorId || user.doctorProfile?._id;
+      // First ensure we have the doctor's document ID
+      let docId = user.doctorId;
+      if (!docId && user.doctorProfile) {
+        docId = user.doctorProfile._id;
+      }
       if (!docId) {
         const meRes = await api.get('/auth/me');
         if (meRes.data.user?.doctorProfile?._id) {
@@ -28,11 +48,13 @@ const DoctorDashboard = () => {
 
       if (docId) {
         const res = await api.get(`/queue/doctor/${docId}`);
-        if (res.data.success) setQueueData(res.data);
+        if (res.data.success) {
+          setQueueData(res.data);
+        }
       }
     } catch (err) {
       console.error(err);
-      toast.error('Could not load your consultation queue.');
+      toast.error('Failed to load doctor consultation station');
     } finally {
       setLoading(false);
     }
@@ -43,27 +65,36 @@ const DoctorDashboard = () => {
 
     const socket = getSocket();
     const docId = user?.doctorId || user?.doctorProfile?._id;
-    if (docId) socket.emit('join:doctor', docId);
 
-    const handleUpdate = () => fetchDoctorQueue();
+    if (docId) {
+      socket.emit('join:doctor', docId);
+    }
+
+    const handleUpdate = () => {
+      fetchDoctorQueue();
+    };
+
     socket.on('queue:updated', handleUpdate);
 
     return () => {
-      if (docId) socket.emit('leave:doctor', docId);
+      if (docId) {
+        socket.emit('leave:doctor', docId);
+      }
       socket.off('queue:updated', handleUpdate);
     };
   }, [user]);
 
+  // Actions
   const handleCallPatient = async (entryId) => {
     setActionLoading(true);
     try {
       const res = await api.patch(`/queue/${entryId}/call`);
       if (res.data.success) {
-        toast.success(`Called token ${res.data.entry.tokenNumber}.`);
+        toast.success(`Patient ${res.data.entry.tokenNumber} called to room`);
         fetchDoctorQueue();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not call patient.');
+      toast.error(err.response?.data?.message || 'Failed to call patient');
     } finally {
       setActionLoading(false);
     }
@@ -74,11 +105,11 @@ const DoctorDashboard = () => {
     try {
       const res = await api.patch(`/queue/${entryId}/start`);
       if (res.data.success) {
-        toast.success(`Consultation started for ${res.data.entry.tokenNumber}.`);
+        toast.success(`Consultation started for ${res.data.entry.tokenNumber}`);
         fetchDoctorQueue();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not start consultation.');
+      toast.error(err.response?.data?.message || 'Failed to start consultation');
     } finally {
       setActionLoading(false);
     }
@@ -89,20 +120,14 @@ const DoctorDashboard = () => {
     try {
       const res = await api.patch(`/queue/${entryId}/complete`);
       if (res.data.success) {
-        toast.success(`Consultation completed for ${res.data.entry.tokenNumber}.`);
+        toast.success(`Consultation completed for ${res.data.entry.tokenNumber}`);
         fetchDoctorQueue();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not complete consultation.');
+      toast.error(err.response?.data?.message || 'Failed to complete consultation');
     } finally {
       setActionLoading(false);
     }
-  };
-
-  const openPriorityModal = (entry) => {
-    setPriorityModalEntry(entry);
-    setNewPriority(entry.priorityCategory === 'standard' ? 'urgent' : entry.priorityCategory);
-    setPriorityReason(entry.priorityReason || '');
   };
 
   const handleSavePriority = async (e) => {
@@ -110,7 +135,7 @@ const DoctorDashboard = () => {
     if (!priorityModalEntry) return;
 
     if (['emergency', 'urgent'].includes(newPriority) && priorityReason.trim().length < 5) {
-      toast.error('Enter a clinical reason (at least 5 characters) for urgent or emergency priority.');
+      toast.error('Clinical reason is mandatory for urgent or emergency priority (min 5 chars)');
       return;
     }
 
@@ -122,13 +147,13 @@ const DoctorDashboard = () => {
       });
 
       if (res.data.success) {
-        toast.success(`Priority updated to ${newPriority}.`);
+        toast.success(`Clinical priority updated to ${newPriority.toUpperCase()}`);
         setPriorityModalEntry(null);
         setPriorityReason('');
         fetchDoctorQueue();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not update priority.');
+      toast.error(err.response?.data?.message || 'Failed to update priority');
     } finally {
       setActionLoading(false);
     }
@@ -136,8 +161,8 @@ const DoctorDashboard = () => {
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 text-sm text-ink-muted">
-        Loading consultation queue...
+      <div className="max-w-7xl mx-auto px-4 py-16 flex justify-center">
+        <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -147,73 +172,75 @@ const DoctorDashboard = () => {
   const waitingList = queueData?.waitingQueue || [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      {/* Station Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-navy-900 via-navy-800 to-teal-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-semibold text-ink tracking-[-0.02em]">
+          <span className="text-xs font-bold text-teal-400 uppercase tracking-wider flex items-center gap-1.5">
+            <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+            <span>Physician Consultation Console</span>
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black">
             {user?.name}
           </h1>
-          <p className="text-sm text-ink-secondary">
-            {queueData?.doctor?.specialization || 'Clinic physician'},{' '}
-            <span className="font-medium text-ink">
-              {queueData?.doctor?.roomNumber || 'Room 101'}
-            </span>
+          <p className="text-xs sm:text-sm text-slate-300">
+            {queueData?.doctor?.specialization || 'Clinical Specialist'} |{' '}
+            <strong className="text-teal-300">{queueData?.doctor?.roomNumber || 'Room 101'}</strong>
           </p>
         </div>
 
-        <dl className="flex items-center gap-8 text-sm">
-          <div>
-            <dt className="text-xs text-ink-muted">Waiting</dt>
-            <dd className="text-2xl font-semibold text-ink num-tabular">{waitingList.length}</dd>
+        <div className="flex items-center gap-4 bg-navy-800/80 p-3 rounded-2xl border border-navy-700/80 text-xs">
+          <div className="text-center px-3">
+            <p className="text-slate-400 font-semibold uppercase">Waiting</p>
+            <p className="text-xl font-extrabold text-teal-400">{waitingList.length}</p>
           </div>
-          <div>
-            <dt className="text-xs text-ink-muted">Completed</dt>
-            <dd className="text-2xl font-semibold text-clear num-tabular">
-              {queueData?.completedCount || 0}
-            </dd>
+          <div className="h-8 w-px bg-slate-700"></div>
+          <div className="text-center px-3">
+            <p className="text-slate-400 font-semibold uppercase">Completed</p>
+            <p className="text-xl font-extrabold text-emerald-400">{queueData?.completedCount || 0}</p>
           </div>
-        </dl>
+        </div>
       </div>
 
-      {/* Active consultation and currently called */}
+      {/* Active Consultation Hero Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* In consultation */}
-        <section
-          className={`bg-surface rounded-panel p-6 sm:p-7 space-y-5 border ${
-            inProgress
-              ? 'border-clear-border border-l-4 border-l-clear'
-              : 'border-line'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">In consultation</h2>
+        {/* Card 1: Currently in Progress */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-teal-500 shadow-lg space-y-4 relative overflow-hidden">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <span className="text-xs font-bold text-teal-700 uppercase tracking-wider flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-teal-500 animate-ping"></span>
+              <span>Active Consultation In Progress</span>
+            </span>
             {inProgress && <PriorityBadge priority={inProgress.priorityCategory} />}
           </div>
 
           {inProgress ? (
             <div className="space-y-5">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-ink-muted">Token</p>
-                  <p className="text-4xl font-semibold text-ink num-tabular tracking-[-0.02em]">
+                  <span className="text-xs font-semibold text-slate-400 uppercase">Token</span>
+                  <p className="text-4xl font-black text-navy-900 font-mono">
                     {inProgress.tokenNumber}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-base font-semibold text-ink">
-                    {inProgress.patientId?.name || 'Walk-in patient'}
+                  <span className="text-xs font-semibold text-slate-400 uppercase">Patient</span>
+                  <p className="text-base font-bold text-slate-900">
+                    {inProgress.patientId?.name || 'Walk-in Patient'}
                   </p>
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-xs text-slate-500">
                     {inProgress.patientId?.phone || inProgress.patientId?.email}
                   </p>
                 </div>
               </div>
 
               {inProgress.priorityReason && (
-                <div className="p-3.5 bg-triage-urgentBg border border-triage-urgentBorder rounded-control text-sm text-ink">
-                  <span className="font-medium text-triage-urgent">Clinical note: </span>
-                  {inProgress.priorityReason}
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-0.5">
+                  <p className="font-bold flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Clinical Priority Justification:</span>
+                  </p>
+                  <p>{inProgress.priorityReason}</p>
                 </div>
               )}
 
@@ -221,213 +248,213 @@ const DoctorDashboard = () => {
                 type="button"
                 disabled={actionLoading}
                 onClick={() => handleCompleteConsultation(inProgress._id)}
-                className="inline-flex items-center justify-center w-full py-2.5 px-4 bg-clear hover:bg-[#17513D] disabled:opacity-50 text-white text-sm font-medium rounded-control transition-colors"
+                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2"
               >
-                Complete consultation
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Finish & Complete Consultation</span>
               </button>
             </div>
           ) : (
-            <p className="py-6 text-sm text-ink-muted">
-              No consultation is active right now. Start a called patient or call the next person in line.
-            </p>
+            <div className="py-12 text-center text-slate-400 text-xs space-y-1">
+              <Stethoscope className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="font-semibold text-slate-500">No active consultation in progress</p>
+              <p>Call the next eligible patient below to begin.</p>
+            </div>
           )}
-        </section>
+        </div>
 
-        {/* Called to room */}
-        <section
-          className={`bg-surface rounded-panel p-6 sm:p-7 space-y-5 border ${
-            currentlyCalled
-              ? 'border-triage-urgentBorder border-l-4 border-l-triage-urgent'
-              : 'border-line'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">Called to room</h2>
+        {/* Card 2: Currently Called Patient */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <span className="text-xs font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>Currently Called (Entering Room)</span>
+            </span>
             {currentlyCalled && <PriorityBadge priority={currentlyCalled.priorityCategory} />}
           </div>
 
           {currentlyCalled ? (
             <div className="space-y-5">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-ink-muted">Token</p>
-                  <p className="text-4xl font-semibold text-triage-urgent num-tabular tracking-[-0.02em]">
+                  <span className="text-xs font-semibold text-slate-400 uppercase">Token</span>
+                  <p className="text-4xl font-black text-amber-700 font-mono">
                     {currentlyCalled.tokenNumber}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-base font-semibold text-ink">
-                    {currentlyCalled.patientId?.name || 'Walk-in patient'}
+                  <span className="text-xs font-semibold text-slate-400 uppercase">Patient</span>
+                  <p className="text-base font-bold text-slate-900">
+                    {currentlyCalled.patientId?.name || 'Walk-in Patient'}
                   </p>
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-xs text-slate-500">
                     {currentlyCalled.patientId?.phone || currentlyCalled.patientId?.email}
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-2.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  disabled={actionLoading || Boolean(inProgress)}
+                  disabled={actionLoading || inProgress}
                   onClick={() => handleStartConsultation(currentlyCalled._id)}
-                  className="cf-btn-primary flex-1"
+                  className="flex-1 py-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                 >
-                  Start consultation
+                  <Play className="w-4 h-4" />
+                  <span>Start Consultation</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => openPriorityModal(currentlyCalled)}
-                  className="cf-btn-secondary"
+                  onClick={() => setPriorityModalEntry(currentlyCalled)}
+                  className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition"
                 >
-                  Set priority
+                  Triage Priority
                 </button>
               </div>
             </div>
           ) : (
-            <p className="py-6 text-sm text-ink-muted">
-              No patient has been called yet. Use “Call patient” from the waiting list below.
-            </p>
+            <div className="py-12 text-center text-slate-400 text-xs space-y-1">
+              <Users className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="font-semibold text-slate-500">No patient currently called</p>
+              <p>Click "Call Patient" from the waiting queue to summon next patient.</p>
+            </div>
           )}
-        </section>
+        </div>
       </div>
 
-      {/* Waiting queue table */}
-      <section className="cf-panel overflow-hidden">
-        <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-ink">Waiting queue</h2>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Ordered with emergency first, then urgent, then arrival order.
+      {/* Waiting Queue Table with Priority Actions */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden space-y-4">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="space-y-0.5">
+            <h2 className="font-bold text-base text-navy-900 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-teal-600" />
+              <span>Next Eligible Patients in Queue</span>
+            </h2>
+            <p className="text-xs text-slate-500">
+              Deterministic priority: Emergency & Urgent first, followed by balanced scheduled/walk-in FIFO.
             </p>
           </div>
-          <span className="text-sm text-ink-muted num-tabular">
-            {waitingList.length} waiting
+          <span className="text-xs bg-teal-50 text-teal-800 border border-teal-200 px-3 py-1 rounded-full font-bold">
+            {waitingList.length} In Line
           </span>
         </div>
 
         {waitingList.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-canvas text-ink-muted text-xs font-medium border-b border-line">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
                 <tr>
-                  <th className="px-5 py-3">Pos.</th>
-                  <th className="px-5 py-3">Token</th>
-                  <th className="px-5 py-3">Patient</th>
-                  <th className="px-5 py-3">Visit</th>
-                  <th className="px-5 py-3">Priority</th>
-                  <th className="px-5 py-3">Est. wait</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
+                  <th className="px-6 py-3">Line #</th>
+                  <th className="px-6 py-3">Token</th>
+                  <th className="px-6 py-3">Patient Name</th>
+                  <th className="px-6 py-3">Type</th>
+                  <th className="px-6 py-3">Priority</th>
+                  <th className="px-6 py-3">Est. Wait</th>
+                  <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
-                {waitingList.map((entry) => {
-                  const rowAccent =
-                    entry.priorityCategory === 'emergency'
-                      ? 'bg-triage-emergencyBg/50 shadow-[inset_4px_0_0_#A61B1B]'
-                      : entry.priorityCategory === 'urgent'
-                      ? 'bg-triage-urgentBg/40 shadow-[inset_4px_0_0_#9A4A06]'
-                      : 'hover:bg-canvas/50';
-
-                  return (
-                    <tr key={entry._id} className={`transition-colors ${rowAccent}`}>
-                      <td className="px-5 py-4 font-medium text-ink-muted num-tabular">
-                        {entry.queuePosition}
-                      </td>
-                      <td className="px-5 py-4 font-semibold text-ink num-tabular whitespace-nowrap">
-                        {entry.tokenNumber}
-                      </td>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-ink">
-                          {entry.patientId?.name || 'Walk-in patient'}
-                        </p>
-                        {entry.priorityReason ? (
-                          <p className="text-xs text-ink-secondary mt-0.5 max-w-[32ch]">
-                            {entry.priorityReason}
-                          </p>
-                        ) : (
-                          <p className="text-xs text-ink-muted">
-                            {entry.patientId?.phone || entry.patientId?.email}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-ink-secondary capitalize">
-                        {entry.visitId?.visitType === 'appointment' ? 'Appointment' : 'Walk-in'}
-                      </td>
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        <PriorityBadge priority={entry.priorityCategory} />
-                      </td>
-                      <td className="px-5 py-4 font-medium text-wayfinding-700 num-tabular whitespace-nowrap">
-                        {entry.estimatedWaitFormatted}
-                      </td>
-                      <td className="px-5 py-4 text-right whitespace-nowrap space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => openPriorityModal(entry)}
-                          className="cf-btn-secondary py-1.5 px-3 text-xs"
-                        >
-                          Set priority
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionLoading || Boolean(currentlyCalled)}
-                          onClick={() => handleCallPatient(entry._id)}
-                          className="cf-btn-primary py-1.5 px-3.5 text-xs"
-                        >
-                          Call patient
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+              <tbody className="divide-y divide-slate-100">
+                {waitingList.map((entry) => (
+                  <tr key={entry._id} className="hover:bg-slate-50 transition">
+                    <td className="px-6 py-4 font-bold text-slate-500">
+                      #{entry.queuePosition}
+                    </td>
+                    <td className="px-6 py-4 font-mono font-black text-sm text-teal-800">
+                      {entry.tokenNumber}
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-slate-900">
+                        {entry.patientId?.name || 'Walk-in Patient'}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {entry.patientId?.phone || entry.patientId?.email}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4 font-medium text-slate-600 capitalize">
+                      {entry.visitId?.visitType || 'Walk-in'}
+                    </td>
+                    <td className="px-6 py-4">
+                      <PriorityBadge priority={entry.priorityCategory} />
+                    </td>
+                    <td className="px-6 py-4 font-bold text-teal-700">
+                      {entry.estimatedWaitFormatted}
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => setPriorityModalEntry(entry)}
+                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition"
+                      >
+                        Triage
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionLoading || currentlyCalled}
+                        onClick={() => handleCallPatient(entry._id)}
+                        className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs shadow-xs transition"
+                      >
+                        Call
+                      </button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="p-10 text-center text-sm text-ink-muted">
-            No patients are waiting in your queue right now.
-          </p>
+          <div className="py-12 text-center text-slate-400 text-xs">
+            No patients currently waiting in your line. Station is clear!
+          </div>
         )}
-      </section>
+      </div>
 
-      {/* Priority Override Modal */}
+      {/* Clinical Priority Override Modal */}
       {priorityModalEntry && (
-        <div
-          className="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="priority-dialog-title"
-        >
-          <div className="bg-surface border border-line max-w-lg w-full rounded-panel p-6 sm:p-7 space-y-5 shadow-xl">
-            <div className="space-y-1">
-              <h3 id="priority-dialog-title" className="text-lg font-semibold text-ink">
-                Update clinical priority
-              </h3>
-              <p className="text-sm text-ink-secondary num-tabular">
-                Token {priorityModalEntry.tokenNumber} — {priorityModalEntry.patientId?.name || 'Walk-in patient'}
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white max-w-lg w-full rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-100 rounded-xl text-amber-700">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-navy-900">
+                  Clinical Priority Override & Triage
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Authorized Clinical Physician Action | Ticket: <strong>{priorityModalEntry.tokenNumber}</strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 space-y-1">
+              <p className="font-bold flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-red-600" />
+                <span>Clinical Governance & Audit Trail</span>
+              </p>
+              <p className="text-[11px] leading-relaxed">
+                Assigning Urgent or Emergency priority re-orders the live queue ahead of standard patients. Every priority change is permanently logged with your physician ID and reason.
               </p>
             </div>
 
-            <p className="text-xs text-ink-secondary bg-canvas border border-line rounded-control p-3 leading-relaxed">
-              Urgent and emergency cases move ahead of standard visits immediately. Every change is logged with your account and clinical reason.
-            </p>
-
             <form onSubmit={handleSavePriority} className="space-y-4">
               <div>
-                <span className="cf-label">Priority level</span>
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                  Select Priority Category *
+                </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: 'standard', label: 'Standard', active: 'bg-subtle border-ink text-ink' },
-                    { id: 'urgent', label: 'Urgent', active: 'bg-triage-urgentBg border-triage-urgent text-triage-urgent' },
-                    { id: 'emergency', label: 'Emergency', active: 'bg-triage-emergencyBg border-triage-emergency text-triage-emergency' },
+                    { id: 'standard', label: 'Standard', color: 'border-slate-300' },
+                    { id: 'urgent', label: 'Urgent', color: 'border-amber-400' },
+                    { id: 'emergency', label: 'Emergency', color: 'border-red-400' },
                   ].map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => setNewPriority(p.id)}
-                      className={`py-2.5 px-3 rounded-control border text-sm font-medium transition-colors ${
+                      className={`p-3 rounded-xl border text-xs font-bold transition capitalize ${
                         newPriority === p.id
-                          ? p.active
-                          : 'bg-surface border-line text-ink-secondary hover:bg-canvas'
+                          ? 'bg-teal-50 border-teal-600 text-teal-900 shadow-xs'
+                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       {p.label}
@@ -437,34 +464,33 @@ const DoctorDashboard = () => {
               </div>
 
               <div>
-                <label htmlFor="priority-reason" className="cf-label">
-                  Clinical reason
+                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                  Clinical Justification / Reason *
                 </label>
                 <textarea
-                  id="priority-reason"
                   rows={3}
-                  required={['urgent', 'emergency'].includes(newPriority)}
+                  required
                   value={priorityReason}
                   onChange={(e) => setPriorityReason(e.target.value)}
-                  placeholder="Describe the clinical justification for changing priority"
-                  className="cf-input"
-                />
+                  placeholder="e.g. Acute dyspnea, suspected fracture with neurovascular deficit, severe persistent migraine..."
+                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                ></textarea>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setPriorityModalEntry(null)}
-                  className="cf-btn-secondary"
+                  className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="cf-btn-primary"
+                  className="flex-1 py-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md"
                 >
-                  {actionLoading ? 'Saving...' : 'Save priority'}
+                  {actionLoading ? 'Saving...' : 'Apply Clinical Priority'}
                 </button>
               </div>
             </form>

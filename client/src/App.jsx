@@ -36,12 +36,12 @@ function App() {
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#16202A',
-            color: '#F7F8F6',
+            background: '#ffffff',
+            color: '#0f172a',
             fontSize: '13px',
-            borderRadius: '8px',
-            padding: '10px 14px',
-            border: '1px solid #2C3A47',
+            borderRadius: '12px',
+            border: '1px solid #e2e8f0',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.08)',
           },
         }}
       />

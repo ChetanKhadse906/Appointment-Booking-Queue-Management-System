@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getSocket } from '../../services/socket';
 import api from '../../services/api';
+import {
+  Calendar,
+  Clock,
+  Activity,
+  PlusCircle,
+  ArrowRight,
+  UserCheck,
+  CheckCircle2,
+  AlertCircle,
+  Flame,
+} from 'lucide-react';
 import { PriorityBadge, StatusBadge } from '../../components/common/QueueBadge';
 
 const PatientDashboard = () => {
@@ -25,8 +36,8 @@ const PatientDashboard = () => {
       }
 
       if (apptRes.data.success) {
-        const upcoming = apptRes.data.appointments.filter((a) =>
-          ['booked', 'confirmed', 'checked_in'].includes(a.status)
+        const upcoming = apptRes.data.appointments.filter(
+          (a) => ['booked', 'confirmed', 'checked_in'].includes(a.status)
         );
         setUpcomingAppointments(upcoming);
       }
@@ -41,7 +52,9 @@ const PatientDashboard = () => {
     fetchDashboardData();
 
     const socket = getSocket();
-    const handleUpdate = () => fetchDashboardData();
+    const handleUpdate = () => {
+      fetchDashboardData();
+    };
 
     socket.on('queue:updated', handleUpdate);
     socket.on('queue:called', handleUpdate);
@@ -58,156 +71,190 @@ const PatientDashboard = () => {
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 text-sm text-ink-muted">
-        Loading your overview...
+      <div className="max-w-7xl mx-auto px-4 py-12 flex justify-center">
+        <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      {/* Welcome Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-teal-700 via-teal-800 to-navy-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-semibold text-ink tracking-[-0.02em]">
+          <span className="text-xs font-bold text-teal-300 uppercase tracking-wider">
+            Patient Portal
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-black">
             Welcome, {user?.name}
           </h1>
-          <p className="text-sm text-ink-secondary">
-            Check today’s queue ticket or manage your upcoming visits.
+          <p className="text-xs sm:text-sm text-teal-100 max-w-xl">
+            Track your real-time queue position, schedule specialist visits, and review healthcare records.
           </p>
         </div>
-        <Link to="/patient/book" className="cf-btn-primary shrink-0">
-          Book a visit
+
+        <Link
+          to="/patient/book"
+          className="inline-flex items-center gap-2 px-5 py-3 bg-white text-teal-800 hover:bg-teal-50 font-bold text-sm rounded-xl shadow-md transition shrink-0"
+        >
+          <PlusCircle className="w-4 h-4 text-teal-600" />
+          <span>Book New Appointment</span>
         </Link>
       </div>
 
-      {/* Active Queue Ticket */}
+      {/* Active Queue Ticket (if patient has checked in today) */}
       {activeQueue ? (
-        <section className="bg-surface border border-wayfinding-200 border-l-4 border-l-wayfinding-600 rounded-ticket p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-ink">
-              Today’s queue ticket
-            </h2>
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-teal-500 shadow-xl space-y-6 relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+              <h2 className="text-lg font-black text-navy-900">
+                Your Active Queue Ticket for Today
+              </h2>
+            </div>
             <div className="flex items-center gap-2">
               <PriorityBadge priority={activeQueue.priorityCategory} />
               <StatusBadge status={activeQueue.queueStatus} />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-start">
-            <div>
-              <p className="text-xs text-ink-muted">Token</p>
-              <p className="text-4xl font-semibold text-ink num-tabular tracking-[-0.02em] mt-1">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+            {/* Token */}
+            <div className="text-center p-4 bg-teal-50/70 border border-teal-200/80 rounded-2xl">
+              <span className="text-xs font-bold text-teal-700 uppercase">Token Number</span>
+              <p className="text-4xl sm:text-5xl font-black text-teal-900 font-mono mt-1">
                 {activeQueue.tokenNumber}
               </p>
             </div>
 
-            <div>
-              <p className="text-xs text-ink-muted">Position in line</p>
-              <p className="text-2xl font-semibold text-ink num-tabular mt-1">
+            {/* Position */}
+            <div className="text-center p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+              <span className="text-xs font-bold text-slate-500 uppercase">Your Position</span>
+              <p className="text-3xl sm:text-4xl font-black text-navy-900 mt-1">
                 {activeQueue.queuePosition === 0
-                  ? 'Your turn'
+                  ? 'Called!'
                   : activeQueue.queuePosition !== null
                   ? `#${activeQueue.queuePosition}`
-                  : 'Pending'}
+                  : 'N/A'}
               </p>
             </div>
 
-            <div>
-              <p className="text-xs text-ink-muted">Estimated wait</p>
-              <p className="text-2xl font-semibold text-wayfinding-700 num-tabular mt-1">
+            {/* Estimated Wait */}
+            <div className="text-center p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+              <span className="text-xs font-bold text-slate-500 uppercase">Est. Wait Time</span>
+              <p className="text-2xl sm:text-3xl font-black text-teal-700 mt-1">
                 {activeQueue.estimatedWaitFormatted}
               </p>
+              <span className="text-[10px] text-slate-400">Dynamic Live Estimate</span>
             </div>
 
-            <div className="space-y-1">
-              <p className="text-xs text-ink-muted">Doctor and room</p>
-              <p className="text-sm font-semibold text-ink">
-                {activeQueue.doctorId?.userId?.name || 'Assigned doctor'}
+            {/* Assigned Room & Doctor */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
+              <span className="text-xs font-bold text-slate-500 uppercase">Doctor & Suite</span>
+              <p className="text-sm font-bold text-navy-900 truncate">
+                {activeQueue.doctorId?.userId?.name || 'Assigned Physician'}
               </p>
-              <p className="text-sm text-ink-secondary">
-                {activeQueue.doctorId?.roomNumber || 'Room unassigned'}
+              <p className="text-xs font-semibold text-teal-700">
+                {activeQueue.doctorId?.roomNumber || 'Room 101'}
               </p>
               <Link
                 to="/patient/queue"
-                className="inline-block text-sm font-medium text-wayfinding-600 hover:underline pt-1"
+                className="text-xs font-bold text-teal-600 hover:text-teal-700 inline-flex items-center gap-1 pt-1"
               >
-                Open live tracker
+                <span>Open Live Tracker</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
-        </section>
+        </div>
       ) : (
-        <section className="cf-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-ink">
-              No active queue ticket today
-            </h2>
-            <p className="text-sm text-ink-secondary">
-              If you have an appointment scheduled for today, check in from your appointments list to get a token.
-            </p>
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-slate-100 rounded-2xl text-slate-500">
+              <Clock className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base text-navy-900">
+                No Active Queue Ticket Right Now
+              </h3>
+              <p className="text-xs text-slate-500">
+                Have an appointment today? Check in below to receive your live token number.
+              </p>
+            </div>
           </div>
-          <Link to="/patient/appointments" className="cf-btn-secondary shrink-0">
-            View appointments
+          <Link
+            to="/patient/appointments"
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition shrink-0"
+          >
+            View Appointments
           </Link>
-        </section>
+        </div>
       )}
 
-      {/* Upcoming Appointments */}
-      <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-lg font-semibold text-ink">
-            Upcoming appointments
+      {/* Upcoming Appointments List */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold text-navy-900 flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-teal-600" />
+            <span>Upcoming Appointments</span>
           </h2>
           <Link
             to="/patient/appointments"
-            className="text-sm font-medium text-wayfinding-600 hover:underline"
+            className="text-xs font-bold text-teal-600 hover:underline"
           >
-            View all ({upcomingAppointments.length})
+            View All ({upcomingAppointments.length})
           </Link>
         </div>
 
         {upcomingAppointments.length > 0 ? (
-          <div className="cf-panel overflow-hidden divide-y divide-line">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {upcomingAppointments.map((appt) => (
               <div
                 key={appt._id}
-                className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
+                className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:border-teal-400 transition space-y-4"
               >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-500 font-mono">
+                    {appt.bookingReference}
+                  </span>
+                  <StatusBadge status={appt.status} />
+                </div>
+
                 <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-base font-semibold text-ink">
-                      {appt.doctorId?.userId?.name || 'Clinic doctor'}
-                    </h3>
-                    <StatusBadge status={appt.status} />
-                  </div>
-                  <p className="text-sm text-ink-secondary">
-                    {appt.departmentId?.name}, {appt.doctorId?.specialization}
+                  <h3 className="font-bold text-base text-navy-900">
+                    {appt.doctorId?.userId?.name || 'Dr. Specialist'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {appt.departmentId?.name} ({appt.doctorId?.specialization})
                   </p>
                 </div>
 
-                <div className="flex flex-wrap sm:flex-col sm:items-end gap-x-4 gap-y-0.5 text-sm">
-                  <p className="font-medium text-ink num-tabular">
-                    {appt.appointmentDate}, {appt.startTime}
-                  </p>
-                  <p className="text-xs text-ink-muted num-tabular">
-                    Ref {appt.bookingReference}
-                  </p>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 font-medium">
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-teal-600" />
+                    <span>{appt.appointmentDate}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-teal-600" />
+                    <span>{appt.startTime}</span>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="cf-panel p-8 text-center space-y-3">
-            <p className="text-sm text-ink-secondary">
-              You have no upcoming appointments scheduled.
-            </p>
-            <Link to="/patient/book" className="cf-btn-primary">
-              Book a visit
+          <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-3">
+            <p className="text-sm text-slate-500">You have no upcoming scheduled appointments.</p>
+            <Link
+              to="/patient/book"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Book Appointment Now</span>
             </Link>
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 };

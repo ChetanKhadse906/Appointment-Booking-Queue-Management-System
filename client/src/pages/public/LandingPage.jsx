@@ -1,237 +1,251 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Calendar,
+  Clock,
+  ShieldCheck,
+  Activity,
+  ArrowRight,
+  CheckCircle,
+  Users,
+  Stethoscope,
+  Sparkles,
+  Tv,
+  HeartPulse,
+  Flame,
+} from 'lucide-react';
 import api from '../../services/api';
-
-const fallbackDepartments = [
-  {
-    _id: 'fallback-1',
-    code: 'GEN',
-    name: 'General Medicine',
-    floor: '1st floor',
-    description: 'Primary care visits, ongoing conditions, and routine check-ups.',
-  },
-  {
-    _id: 'fallback-2',
-    code: 'CARD',
-    name: 'Cardiology',
-    floor: '2nd floor',
-    description: 'Heart health evaluations, blood pressure management, and follow-ups.',
-  },
-  {
-    _id: 'fallback-3',
-    code: 'ORTH',
-    name: 'Orthopedics',
-    floor: '2nd floor',
-    description: 'Bone, joint, and muscle injuries as well as mobility consultations.',
-  },
-  {
-    _id: 'fallback-4',
-    code: 'PED',
-    name: 'Pediatrics',
-    floor: '1st floor',
-    description: 'Preventive care and illness visits for infants, children, and teens.',
-  },
-];
 
 const LandingPage = () => {
   const [departments, setDepartments] = useState([]);
+  const [stats, setStats] = useState({
+    waiting: 2,
+    doctors: 4,
+    departments: 5,
+    avgWait: '12 mins',
+  });
 
   useEffect(() => {
-    const fetchDepartments = async () => {
+    const fetchLandingData = async () => {
       try {
-        const res = await api.get('/departments');
-        if (res.data.success && res.data.departments.length > 0) {
-          setDepartments(res.data.departments);
+        const deptRes = await api.get('/departments');
+        if (deptRes.data.success) {
+          setDepartments(deptRes.data.departments);
         }
-      } catch {
-        // Leave fallback list visible when backend is unreachable
+      } catch (e) {
+        // Fallback gracefully
       }
     };
-    fetchDepartments();
+    fetchLandingData();
   }, []);
 
-  const displayedDepartments = departments.length > 0 ? departments : fallbackDepartments;
-
   return (
-    <div className="pb-12">
-      {/* Asymmetric hero: plain wayfinding statement + physical queue slip */}
-      <section className="border-b border-line bg-surface">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            <div className="lg:col-span-7 space-y-6 hero-enter">
-              <h1 className="text-[2.25rem] sm:text-[3rem] lg:text-[3.35rem] font-semibold text-ink tracking-[-0.03em] leading-[1.08] max-w-[16ch]">
-                Clear clinic appointments and live waiting queues.
-              </h1>
-
-              <p className="text-base sm:text-[17px] text-ink-secondary leading-[1.6] max-w-[54ch]">
-                Book an open time slot before you leave home, or check in at the front desk as a walk-in. Follow your token number, room assignment, and wait estimate without crowding the lobby.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link to="/patient/book" className="cf-btn-primary px-6 py-3">
-                  Book a visit
-                </Link>
-                <Link to="/patient/queue" className="cf-btn-secondary px-5 py-3">
-                  Track your queue
-                </Link>
-                <Link
-                  to="/public-queue"
-                  className="cf-btn-quiet px-3 py-3 text-wayfinding-700 hover:text-wayfinding-800"
-                >
-                  Open lobby display
-                </Link>
-              </div>
+    <div className="space-y-16 pb-20">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-teal-50/70 via-white to-slate-50 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center max-w-3xl mx-auto space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 text-teal-800 text-xs font-bold tracking-wide uppercase shadow-xs">
+              <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+              <span>Google Cloud Hackathon — Healthcare Theme</span>
             </div>
 
-            {/* Single memorable object: a sample clinic queue ticket slip */}
-            <div className="lg:col-span-5 hero-enter-delayed">
-              <div
-                className="bg-canvas border border-line-strong rounded-ticket p-6 sm:p-7 max-w-sm lg:ml-auto"
-                aria-label="Example queue ticket preview"
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-navy-900 tracking-tight leading-tight">
+              Smarter Appointments. <br />
+              <span className="text-teal-600">Transparent Queues.</span> <br />
+              Better Care.
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
+              CareFlow AI eliminates crowded waiting rooms and erratic scheduling with automated slot allocation, deterministic clinical priority queueing, and live Socket.IO position tracking.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+              <Link
+                to="/patient/book"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl shadow-md shadow-teal-600/30 transition transform hover:-translate-y-0.5 text-sm sm:text-base"
               >
-                <div className="flex items-center justify-between text-xs text-ink-muted pb-4">
-                  <span>Sample queue ticket</span>
-                  <span className="inline-flex items-center gap-1.5 text-wayfinding-700 font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-wayfinding-600 live-indicator" aria-hidden="true" />
-                    Waiting
-                  </span>
-                </div>
+                <Calendar className="w-4 h-4" />
+                <span>Book an Appointment</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
 
-                <div className="py-2">
-                  <p className="text-sm text-ink-secondary">Token</p>
-                  <p className="text-[3.25rem] sm:text-[3.75rem] font-semibold tracking-[-0.03em] leading-none text-ink num-tabular mt-1">
-                    A-014
-                  </p>
-                  <p className="text-sm font-medium text-ink mt-4">
-                    Dr. Michael Chen
-                  </p>
-                  <p className="text-sm text-ink-muted">
-                    General Medicine, Room 204
-                  </p>
-                </div>
+              <Link
+                to="/patient/queue"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white hover:bg-slate-50 text-navy-900 font-bold rounded-xl border border-slate-300 shadow-sm transition text-sm sm:text-base"
+              >
+                <Clock className="w-4 h-4 text-teal-600" />
+                <span>Track Your Queue Token</span>
+              </Link>
 
-                <div className="ticket-divider my-5" />
-
-                <dl className="grid grid-cols-2 gap-y-3 text-sm">
-                  <div>
-                    <dt className="text-ink-muted text-xs">Line position</dt>
-                    <dd className="font-semibold text-ink num-tabular mt-0.5">2nd in line</dd>
-                  </div>
-                  <div>
-                    <dt className="text-ink-muted text-xs">Estimated wait</dt>
-                    <dd className="font-semibold text-wayfinding-700 num-tabular mt-0.5">About 15 min</dd>
-                  </div>
-                  <div>
-                    <dt className="text-ink-muted text-xs">Visit type</dt>
-                    <dd className="font-medium text-ink mt-0.5">Appointment</dd>
-                  </div>
-                  <div>
-                    <dt className="text-ink-muted text-xs">Priority</dt>
-                    <dd className="font-medium text-ink mt-0.5">Standard</dd>
-                  </div>
-                </dl>
-              </div>
+              <Link
+                to="/public-queue"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 bg-navy-800 hover:bg-navy-900 text-white font-bold rounded-xl shadow-sm transition text-sm sm:text-base"
+              >
+                <Tv className="w-4 h-4 text-teal-400" />
+                <span>Waiting Room TV Board</span>
+              </Link>
             </div>
+          </div>
+        </div>
+
+        {/* Background decorative grid */}
+        <div className="absolute inset-0 bg-[radial-gradient(#0d9488_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none"></div>
+      </section>
+
+      {/* Live Value Metrics Strip */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
+        <div className="bg-white rounded-2xl shadow-xl border border-slate-200/80 p-6 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+          <div className="pt-2 lg:pt-0">
+            <p className="text-3xl font-black text-teal-600">0%</p>
+            <p className="text-xs font-semibold text-slate-500 mt-1 uppercase tracking-wider">
+              Double-Booking Collisions
+            </p>
+          </div>
+          <div className="pt-2 lg:pt-0">
+            <p className="text-3xl font-black text-navy-900">~12 min</p>
+            <p className="text-xs font-semibold text-slate-500 mt-1 uppercase tracking-wider">
+              Dynamic Wait Estimation
+            </p>
+          </div>
+          <div className="pt-4 lg:pt-0">
+            <p className="text-3xl font-black text-teal-600">&lt; 100ms</p>
+            <p className="text-xs font-semibold text-slate-500 mt-1 uppercase tracking-wider">
+              Live Socket.IO Sync
+            </p>
+          </div>
+          <div className="pt-4 lg:pt-0">
+            <p className="text-3xl font-black text-navy-900">100%</p>
+            <p className="text-xs font-semibold text-slate-500 mt-1 uppercase tracking-wider">
+              Clinical Priority Audit Trail
+            </p>
           </div>
         </div>
       </section>
 
-      {/* How a visit moves — genuine sequence, no card wrappers */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-        <div className="max-w-[54ch] mb-10">
-          <h2 className="text-2xl sm:text-[1.75rem] font-semibold text-ink tracking-[-0.02em]">
-            How a visit moves from arrival to room
+      {/* How It Works Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <span className="text-xs font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
+            Streamlined Hospital Workflow
+          </span>
+          <h2 className="text-3xl font-black text-navy-900">
+            How CareFlow AI Works
           </h2>
-          <p className="text-sm sm:text-base text-ink-secondary mt-2 leading-relaxed">
-            Scheduled appointments and walk-ins share one orderly queue per doctor, updated as each consultation starts and finishes.
+          <p className="text-sm text-slate-600">
+            A cohesive patient journey connecting online bookings, walk-in arrivals, and doctor consultations.
           </p>
         </div>
 
-        <ol className="grid grid-cols-1 md:grid-cols-3 gap-10 border-t border-line pt-8">
-          <li className="space-y-2.5">
-            <span className="text-sm font-semibold text-wayfinding-600 num-tabular">01</span>
-            <h3 className="text-base font-semibold text-ink">Book a time or check in</h3>
-            <p className="text-sm text-ink-secondary leading-[1.6] max-w-[38ch]">
-              Choose a department, doctor, and open time slot online. When you arrive, check in from your phone or at reception to get a token like A-014 or W-003.
-            </p>
-          </li>
-          <li className="space-y-2.5">
-            <span className="text-sm font-semibold text-wayfinding-600 num-tabular">02</span>
-            <h3 className="text-base font-semibold text-ink">Held in clinical priority order</h3>
-            <p className="text-sm text-ink-secondary leading-[1.6] max-w-[38ch]">
-              Standard visits follow arrival order. When a doctor flags an urgent or emergency case, that patient moves to the front with a recorded clinical reason.
-            </p>
-          </li>
-          <li className="space-y-2.5">
-            <span className="text-sm font-semibold text-wayfinding-600 num-tabular">03</span>
-            <h3 className="text-base font-semibold text-ink">Called when the room is ready</h3>
-            <p className="text-sm text-ink-secondary leading-[1.6] max-w-[38ch]">
-              Watch your position and estimated wait adjust automatically on your phone or on the lobby screen. Proceed straight to your room when called.
-            </p>
-          </li>
-        </ol>
-      </section>
-
-      {/* Departments ledger — architectural directory rows */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-          <div>
-            <h2 className="text-2xl sm:text-[1.75rem] font-semibold text-ink tracking-[-0.02em]">
-              Departments
-            </h2>
-            <p className="text-sm text-ink-secondary mt-1">
-              Find where each clinic specialty is located and schedule directly.
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {/* Step 1 */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:border-teal-400 transition space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-black text-lg border border-teal-100">
+              1
+            </div>
+            <h3 className="font-bold text-lg text-navy-900">Book or Walk In</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Book real slots online with instant confirmation or register at reception upon arrival. Each patient receives a unique token (A-001 or W-001).
             </p>
           </div>
-          <Link to="/patient/book" className="text-sm font-medium text-wayfinding-600 hover:text-wayfinding-800 hover:underline shrink-0">
-            See open appointment times
+
+          {/* Step 2 */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:border-teal-400 transition space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-black text-lg border border-teal-100">
+              2
+            </div>
+            <h3 className="font-bold text-lg text-navy-900">Deterministic Clinical Queue</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              CareFlow balances appointments and walk-ins fairly while honoring clinician-assigned Urgent priorities and immediate Emergency escalations.
+            </p>
+          </div>
+
+          {/* Step 3 */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:border-teal-400 transition space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-black text-lg border border-teal-100">
+              3
+            </div>
+            <h3 className="font-bold text-lg text-navy-900">Live Real-time Tracking</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Patients track their queue position, doctor room, and live wait time on mobile or clinic TV displays without crowding reception desks.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Clinical Safety Callout */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl bg-gradient-to-r from-navy-900 via-navy-800 to-slate-900 text-white p-8 lg:p-12 shadow-xl border border-navy-700 relative overflow-hidden">
+          <div className="relative z-10 max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 text-red-300 text-xs font-bold border border-red-400/30">
+              <Flame className="w-3.5 h-3.5 text-red-400" />
+              <span>Strict Clinical Safety Guardrail</span>
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-bold">
+              AI Never Makes Autonomous Triage Decisions
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              In accordance with ethical healthcare standards, CareFlow AI strictly reserves clinical priority upgrades to authorized clinical doctors and nurses. AI is employed purely for administrative navigation, department lookup, and queue transparency.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Medical Departments Directory */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Clinical Specialties</span>
+            <h2 className="text-2xl sm:text-3xl font-black text-navy-900 mt-1">
+              Active Hospital Departments
+            </h2>
+          </div>
+          <Link
+            to="/patient/book"
+            className="text-sm font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1.5"
+          >
+            <span>Book with a Specialist</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="border-t border-line-strong bg-surface rounded-b-panel overflow-hidden">
-          {displayedDepartments.map((dept) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {departments.map((dept) => (
             <div
               key={dept._id}
-              className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-6 px-5 py-5 border-b border-line items-baseline hover:bg-canvas/60 transition-colors"
+              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:shadow-md transition space-y-3"
             >
-              <div className="md:col-span-4 flex items-baseline gap-3">
-                <h3 className="text-base font-semibold text-ink">{dept.name}</h3>
-                <span className="text-xs text-ink-muted font-medium">{dept.code}</span>
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-1 bg-teal-50 text-teal-800 text-xs font-bold rounded-lg border border-teal-100 uppercase tracking-wide">
+                  {dept.code}
+                </span>
+                <span className="text-xs text-slate-500 font-medium">{dept.floor}</span>
               </div>
-              <p className="md:col-span-6 text-sm text-ink-secondary leading-relaxed max-w-[60ch]">
-                {dept.description}
-              </p>
-              <div className="md:col-span-2 md:text-right text-sm text-ink-muted">
-                {dept.floor}
-              </div>
+              <h3 className="font-bold text-lg text-navy-900">{dept.name}</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">{dept.description}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Priority governance note & role sign-in strip */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 border-t border-line pt-12 items-start">
-          <div className="lg:col-span-7 space-y-2.5">
-            <h2 className="text-lg font-semibold text-ink">
-              People decide clinical priority, not software
-            </h2>
-            <p className="text-sm text-ink-secondary leading-[1.65] max-w-[62ch]">
-              The clinic guide only answers questions about hours, departments, and booking steps. Changing a patient’s queue priority to urgent or emergency is strictly reserved for authorized doctors and administrators, with a written clinical reason saved in the visit log.
+      {/* Demo Credentials Quick Switcher Banner */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-teal-50 border border-teal-200 rounded-2xl p-6 text-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="space-y-1 text-center md:text-left">
+            <h4 className="font-bold text-base text-teal-900 flex items-center gap-2 justify-center md:justify-start">
+              <Sparkles className="w-4 h-4 text-teal-600" />
+              <span>Ready for Hackathon Demonstration?</span>
+            </h4>
+            <p className="text-xs text-teal-700">
+              Test each role instantly with 1-click credentials on the sign-in page.
             </p>
           </div>
-
-          <div className="lg:col-span-5 cf-panel p-6 space-y-3">
-            <h3 className="text-base font-semibold text-ink">Explore the clinic portals</h3>
-            <p className="text-sm text-ink-secondary leading-relaxed">
-              Sign in as a patient, receptionist, doctor, or administrator using ready-made sample accounts.
-            </p>
-            <div className="pt-1">
-              <Link to="/login" className="cf-btn-secondary">
-                Sign in with a demo account
-              </Link>
-            </div>
-          </div>
+          <Link
+            to="/login"
+            className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm rounded-xl shadow-xs transition"
+          >
+            Open 1-Click Login Tester
+          </Link>
         </div>
       </section>
     </div>

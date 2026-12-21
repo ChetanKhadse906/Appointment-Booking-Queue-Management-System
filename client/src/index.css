@@ -2,155 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --surface-canvas: #F4F5F2;
-  --surface-paper: #FFFFFF;
-  --surface-subtle: #ECEEE9;
-  --border-line: #D5DBE0;
-  --ink-primary: #16202A;
-  --ink-secondary: #43515E;
-  --ink-muted: #5D6B78;
-  --wayfinding: #1B4D7E;
-  --wayfinding-hover: #153E66;
-  --triage-urgent: #9A4A06;
-  --triage-emergency: #A61B1B;
-  --signal-clear: #1C634B;
-}
-
 @layer base {
-  html {
-    background-color: var(--surface-canvas);
-    color: var(--ink-primary);
-    scroll-behavior: smooth;
-  }
-
   body {
-    @apply bg-canvas text-ink font-sans antialiased;
+    @apply bg-slate-50 text-slate-900 font-sans antialiased selection:bg-teal-100 selection:text-teal-900;
     min-height: 100vh;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    selection-color: #FFFFFF;
-  }
-
-  ::selection {
-    background-color: #1B4D7E;
-    color: #FFFFFF;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--wayfinding);
-    outline-offset: 2px;
   }
 }
 
-/* Tabular figures for queue tokens, positions, and scheduled times */
-.num-tabular {
-  font-variant-numeric: tabular-nums;
+/* Custom Healthcare Glow & Glassmorphism styles */
+.glass-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
 }
 
-/* Physical clinic ticket perforation divider */
-.ticket-divider {
-  border-top: 1px dashed #B7C0C9;
+.glass-card-hover {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Single orchestrated hero entrance */
-@keyframes slipEnter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+.glass-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.08);
+  border-color: rgba(20, 184, 166, 0.3);
+}
+
+.glow-teal {
+  box-shadow: 0 0 25px -5px rgba(20, 184, 166, 0.25);
+}
+
+.emergency-pulse {
+  animation: emergencyBlink 2.5s infinite;
+}
+
+@keyframes emergencyBlink {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.hero-enter {
-  animation: slipEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.hero-enter-delayed {
-  animation: slipEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
-}
-
-/* Subtle live dot only for active waiting-room connection */
-@keyframes quietPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-
-.live-indicator {
-  animation: quietPulse 2.4s ease-in-out infinite;
-}
-
-/* Respect user reduced-motion preference */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .hero-enter,
-  .hero-enter-delayed,
-  .live-indicator {
-    animation: none !important;
-  }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
   }
 }
 
-/* Subtle scrollbar */
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--surface-canvas);
+  background: #f1f5f9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C4CCD4;
+  background: #cbd5e1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9AA6B2;
-}
-
-/* Shared reusable form control styling */
-@layer components {
-  .cf-input {
-    @apply w-full px-3.5 py-2.5 bg-surface border border-line rounded-control text-sm text-ink placeholder:text-ink-muted/70 transition-colors focus:border-wayfinding-600 focus:outline-none focus:ring-2 focus:ring-wayfinding-600/15;
-  }
-
-  .cf-label {
-    @apply block text-sm font-medium text-ink-secondary mb-1.5;
-  }
-
-  .cf-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-wayfinding-600 hover:bg-wayfinding-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-control transition-colors;
-  }
-
-  .cf-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-surface hover:bg-subtle disabled:opacity-50 disabled:cursor-not-allowed text-ink text-sm font-medium rounded-control border border-line transition-colors;
-  }
-
-  .cf-btn-quiet {
-    @apply inline-flex items-center justify-center gap-2 px-3 py-2 text-ink-secondary hover:text-ink hover:bg-subtle text-sm font-medium rounded-control transition-colors;
-  }
-
-  .cf-panel {
-    @apply bg-surface border border-line rounded-panel;
-  }
-}
-
-/* Clean print layout for walk-in ticket slip */
-@media print {
-  header, nav, footer, .no-print {
-    display: none !important;
-  }
-  body {
-    background: #FFFFFF !important;
-  }
+  background: #94a3b8;
 }
