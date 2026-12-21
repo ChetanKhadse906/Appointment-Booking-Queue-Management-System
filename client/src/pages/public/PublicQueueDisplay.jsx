@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getSocket } from '../../services/socket';
 import api from '../../services/api';
-import { Tv, Volume2, Clock, CheckCircle2, UserCheck, Flame } from 'lucide-react';
+import { Volume2, ArrowLeft } from 'lucide-react';
 import { PriorityBadge } from '../../components/common/QueueBadge';
 
 const PublicQueueDisplay = () => {
@@ -10,8 +11,13 @@ const PublicQueueDisplay = () => {
   const [queueData, setQueueData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [announcement, setAnnouncement] = useState('');
+  const [nowTime, setNowTime] = useState(() => new Date());
 
-  // Fetch doctors on mount
+  useEffect(() => {
+    const timer = setInterval(() => setNowTime(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
@@ -19,15 +25,17 @@ const PublicQueueDisplay = () => {
         if (res.data.success && res.data.doctors.length > 0) {
           setDoctors(res.data.doctors);
           setSelectedDoctorId(res.data.doctors[0]._id);
+        } else {
+          setLoading(false);
         }
       } catch (e) {
         console.error(e);
+        setLoading(false);
       }
     };
     fetchDoctors();
   }, []);
 
-  // Fetch queue data for selected doctor
   const loadQueue = async (docId) => {
     if (!docId) return;
     try {
@@ -43,210 +51,215 @@ const PublicQueueDisplay = () => {
   };
 
   useEffect(() => {
-    if (selectedDoctorId) {
+    if (!selectedDoctorId) return;
+    loadQueue(selectedDoctorId);
+    const socket = getSocket();
+    socket.emit('join:doctor', selectedDoctorId);
+
+    const handleUpdate = () => loadQueue(selectedDoctorId);
+    const handleCalled = (data) => {
+      setAnnouncement(
+        `Token ${data.tokenNumber}, please go to ${data.roomNumber || 'the consultation room'}.`
+      );
+      setTimeout(() => setAnnouncement(''), 12000);
       loadQueue(selectedDoctorId);
-      const socket = getSocket();
-      socket.emit('join:doctor', selectedDoctorId);
+    };
 
-      const handleUpdate = () => {
-        loadQueue(selectedDoctorId);
-      };
+    socket.on('queue:updated', handleUpdate);
+    socket.on('queue:called', handleCalled);
 
-      const handleCalled = (data) => {
-        setAnnouncement(`🔔 Token ${data.tokenNumber} please proceed to ${data.roomNumber || 'Consultation Room'}!`);
-        setTimeout(() => setAnnouncement(''), 12000);
-        loadQueue(selectedDoctorId);
-      };
-
-      socket.on('queue:updated', handleUpdate);
-      socket.on('queue:called', handleCalled);
-
-      return () => {
-        socket.emit('leave:doctor', selectedDoctorId);
-        socket.off('queue:updated', handleUpdate);
-        socket.off('queue:called', handleCalled);
-      };
-    }
+    return () => {
+      socket.emit('leave:doctor', selectedDoctorId);
+      socket.off('queue:updated', handleUpdate);
+      socket.off('queue:called', handleCalled);
+    };
   }, [selectedDoctorId]);
 
   const currentDoctor = doctors.find((d) => d._id === selectedDoctorId);
+  const activeToken = queueData?.currentlyCalled || queueData?.inProgress;
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-4 sm:p-8 space-y-6">
-      {/* Top Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-teal-500 rounded-xl text-slate-900 shadow-md shadow-teal-500/20">
-            <Tv className="w-6 h-6" />
+    <div className="min-h-screen bg-[#16202A] text-[#F4F5F2] flex flex-col">
+      {/* Top signage bar */}
+      <header className="border-b border-white/10 px-6 sm:px-10 py-5">
+        <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition-colors"
+              aria-label="Back to CareFlow home"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Home</span>
+            </Link>
+            <div className="h-5 w-px bg-white/15 hidden sm:block" />
+            <div>
+              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
+                CareFlow lobby display
+              </h1>
+              <p className="text-xs text-white/60 num-tabular">
+                Updated live as rooms open, {nowTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-              CareFlow Waiting Room Display
-              <span className="text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                Live Broadcast
-              </span>
-            </h1>
-            <p className="text-xs text-slate-400">
-              Real-time patient call announcements and queue transparency
-            </p>
+
+          <div className="flex items-center gap-3">
+            <label htmlFor="tv-doctor-select" className="text-sm text-white/70 shrink-0">
+              Room
+            </label>
+            <select
+              id="tv-doctor-select"
+              value={selectedDoctorId}
+              onChange={(e) => {
+                setSelectedDoctorId(e.target.value);
+                setLoading(true);
+              }}
+              className="bg-[#1F2D3A] text-white text-sm font-medium px-3.5 py-2 rounded-control border border-white/20 focus:outline-none focus:border-[#7BB0DE]"
+            >
+              {doctors.map((doc) => (
+                <option key={doc._id} value={doc._id}>
+                  {doc.roomNumber} — {doc.userId?.name} ({doc.departmentId?.name})
+                </option>
+              ))}
+            </select>
           </div>
         </div>
+      </header>
 
-        {/* Doctor selector for TV mode */}
-        <div className="flex items-center gap-2 bg-slate-800 p-1.5 rounded-xl border border-slate-700">
-          <label className="text-xs text-slate-400 pl-2 font-medium">Doctor Station:</label>
-          <select
-            value={selectedDoctorId}
-            onChange={(e) => {
-              setSelectedDoctorId(e.target.value);
-              setLoading(true);
-            }}
-            className="bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-700 focus:outline-none focus:ring-1 focus:ring-teal-500"
-          >
-            {doctors.map((doc) => (
-              <option key={doc._id} value={doc._id}>
-                {doc.userId?.name} ({doc.departmentId?.name}) - {doc.roomNumber}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Audio/Visual Call Announcement Flash Banner */}
+      {/* Call announcement bar */}
       {announcement && (
-        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 p-4 rounded-2xl shadow-2xl flex items-center justify-center gap-3 text-lg font-black tracking-wide animate-bounce">
-          <Volume2 className="w-7 h-7 text-slate-900 animate-pulse" />
-          <span>{announcement}</span>
+        <div
+          className="bg-[#D97706] text-[#16202A] px-6 sm:px-10 py-4"
+          role="status"
+          aria-live="assertive"
+        >
+          <div className="max-w-[1440px] mx-auto flex items-center justify-center gap-3 text-lg sm:text-2xl font-semibold">
+            <Volume2 className="w-6 h-6 shrink-0" />
+            <span className="num-tabular">{announcement}</span>
+          </div>
         </div>
       )}
 
-      {/* Main Grid: Now Serving Hero & Up Next Queue */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Currently Serving / In Consultation (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-gradient-to-br from-slate-800/90 to-slate-800/40 rounded-3xl p-6 sm:p-8 border border-slate-700/80 shadow-2xl relative overflow-hidden space-y-6">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold tracking-widest text-teal-400 uppercase">
-                Currently Serving
-              </span>
-              <span className="text-xs font-bold text-slate-400">
-                {currentDoctor?.roomNumber || 'Room 101'}
-              </span>
-            </div>
+      {/* Main lobby board */}
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 sm:px-10 py-8 sm:py-12">
+        {loading ? (
+          <div className="h-64 flex items-center justify-center text-white/60 text-base">
+            Loading waiting room queue...
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 h-full">
+            {/* Now serving — dominant high-contrast panel */}
+            <section className="lg:col-span-7 flex flex-col justify-between bg-[#1D2A36] border border-white/10 rounded-ticket p-8 sm:p-12">
+              <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-5">
+                <h2 className="text-base sm:text-lg font-medium text-white/75">
+                  Now serving
+                </h2>
+                <span className="text-base sm:text-xl font-semibold text-[#8EC0EA]">
+                  {currentDoctor?.roomNumber || 'Room unassigned'}
+                </span>
+              </div>
 
-            {queueData?.currentlyCalled || queueData?.inProgress ? (
-              <div className="text-center py-6 space-y-4">
-                <div className="inline-block p-4 sm:p-6 bg-teal-500/10 border-2 border-teal-500 rounded-3xl">
-                  <span className="text-6xl sm:text-7xl lg:text-8xl font-black text-teal-400 tracking-tight font-mono">
-                    {queueData?.currentlyCalled?.tokenNumber || queueData?.inProgress?.tokenNumber}
-                  </span>
+              {activeToken ? (
+                <div className="py-10 sm:py-14 space-y-5">
+                  <p className="text-[4.5rem] sm:text-[6.5rem] lg:text-[7.5rem] font-semibold tracking-[-0.04em] leading-none text-white num-tabular">
+                    {activeToken.tokenNumber}
+                  </p>
+                  <div className="space-y-1">
+                    <p className="text-xl sm:text-2xl font-medium text-[#8EC0EA]">
+                      {queueData?.currentlyCalled
+                        ? `Please proceed to ${currentDoctor?.roomNumber || 'the doctor room'}`
+                        : 'Consultation in progress'}
+                    </p>
+                    <p className="text-base text-white/65">
+                      {currentDoctor?.userId?.name}, {currentDoctor?.specialization}
+                    </p>
+                  </div>
                 </div>
-
-                <div>
-                  <h3 className="text-2xl font-bold text-white">
-                    {queueData?.currentlyCalled
-                      ? 'Please Enter Doctor Suite'
-                      : 'Consultation In Progress'}
-                  </h3>
-                  <p className="text-sm text-slate-400 mt-1">
-                    Doctor: <strong className="text-white">{currentDoctor?.userId?.name}</strong> |{' '}
-                    {currentDoctor?.specialization}
+              ) : (
+                <div className="py-16 space-y-2">
+                  <p className="text-3xl sm:text-4xl font-semibold text-white/85">
+                    Ready for the next patient
+                  </p>
+                  <p className="text-base text-white/55">
+                    Please keep an eye on this screen for your token number.
                   </p>
                 </div>
-              </div>
-            ) : (
-              <div className="text-center py-16 space-y-3">
-                <div className="w-16 h-16 rounded-2xl bg-slate-700/40 text-slate-400 mx-auto flex items-center justify-center">
-                  <UserCheck className="w-8 h-8" />
+              )}
+
+              <dl className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10">
+                <div>
+                  <dt className="text-sm text-white/55">Waiting</dt>
+                  <dd className="text-2xl sm:text-3xl font-semibold text-white num-tabular mt-1">
+                    {queueData?.totalWaiting || 0}
+                  </dd>
                 </div>
-                <h3 className="text-xl font-bold text-slate-300">Station Available</h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Doctor is ready to call the next patient in line.
-                </p>
-              </div>
-            )}
+                <div>
+                  <dt className="text-sm text-white/55">Seen today</dt>
+                  <dd className="text-2xl sm:text-3xl font-semibold text-white num-tabular mt-1">
+                    {queueData?.completedCount || 0}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-white/55">Typical visit</dt>
+                  <dd className="text-2xl sm:text-3xl font-semibold text-white num-tabular mt-1">
+                    {currentDoctor?.averageConsultationMinutes || 15} min
+                  </dd>
+                </div>
+              </dl>
+            </section>
 
-            {/* Quick Station Stats */}
-            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-slate-700/60 text-center">
-              <div className="p-3 bg-slate-900/60 rounded-xl">
-                <p className="text-xs text-slate-400 uppercase font-semibold">In Line</p>
-                <p className="text-xl font-extrabold text-teal-400 mt-0.5">
-                  {queueData?.totalWaiting || 0}
-                </p>
+            {/* Up next list — crisp ruled board */}
+            <section className="lg:col-span-5 flex flex-col">
+              <div className="flex items-baseline justify-between border-b border-white/20 pb-4 mb-2">
+                <h2 className="text-lg font-semibold text-white">Up next</h2>
+                <span className="text-sm text-white/60 num-tabular">
+                  {queueData?.waitingQueue?.length || 0} waiting
+                </span>
               </div>
-              <div className="p-3 bg-slate-900/60 rounded-xl">
-                <p className="text-xs text-slate-400 uppercase font-semibold">Seen Today</p>
-                <p className="text-xl font-extrabold text-emerald-400 mt-0.5">
-                  {queueData?.completedCount || 0}
-                </p>
-              </div>
-              <div className="p-3 bg-slate-900/60 rounded-xl">
-                <p className="text-xs text-slate-400 uppercase font-semibold">Avg Pace</p>
-                <p className="text-xl font-extrabold text-slate-200 mt-0.5">
-                  {currentDoctor?.averageConsultationMinutes || 15}m
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Right Column: Up Next Waiting Board (5 Cols) */}
-        <div className="lg:col-span-5 bg-slate-800/60 rounded-3xl p-6 border border-slate-700/80 shadow-2xl flex flex-col">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-700">
-            <h3 className="font-bold text-base text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-teal-400" />
-              <span>Up Next in Line</span>
-            </h3>
-            <span className="text-xs bg-slate-700 text-slate-300 px-2.5 py-1 rounded-full font-bold">
-              {queueData?.waitingQueue?.length || 0} Waiting
-            </span>
-          </div>
-
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-700/50 mt-2 space-y-1">
-            {queueData?.waitingQueue?.length > 0 ? (
-              queueData.waitingQueue.map((item, index) => (
-                <div
-                  key={item._id}
-                  className={`py-3 px-3 rounded-xl flex items-center justify-between transition ${
-                    index === 0
-                      ? 'bg-teal-950/40 border border-teal-500/30'
-                      : 'hover:bg-slate-750'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-slate-900 font-bold text-xs flex items-center justify-center text-teal-400 border border-slate-700">
-                      #{item.queuePosition}
-                    </span>
-                    <div>
-                      <p className="font-mono text-lg font-black tracking-wide text-white">
-                        {item.tokenNumber}
-                      </p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[11px] text-slate-400">
-                          {item.visitId?.visitType === 'appointment' ? 'Appointment' : 'Walk-in'}
+              {queueData?.waitingQueue?.length > 0 ? (
+                <ol className="divide-y divide-white/10 flex-1 overflow-y-auto">
+                  {queueData.waitingQueue.map((item, idx) => (
+                    <li
+                      key={item._id}
+                      className={`py-5 px-3 flex items-center justify-between gap-4 ${
+                        idx === 0 ? 'bg-white/[0.04]' : ''
+                      }`}
+                    >
+                      <div className="flex items-baseline gap-5">
+                        <span className="text-sm font-medium text-white/50 w-6 num-tabular">
+                          {item.queuePosition}
                         </span>
+                        <div>
+                          <p className="text-2xl sm:text-3xl font-semibold text-white num-tabular tracking-tight">
+                            {item.tokenNumber}
+                          </p>
+                          <p className="text-xs text-white/55 mt-0.5">
+                            {item.visitId?.visitType === 'appointment' ? 'Appointment' : 'Walk-in'}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="text-right">
-                    <p className="text-xs font-bold text-teal-300">
-                      {item.estimatedWaitFormatted}
-                    </p>
-                    <div className="mt-1">
-                      <PriorityBadge priority={item.priorityCategory} />
-                    </div>
-                  </div>
+                      <div className="text-right space-y-1.5">
+                        <p className="text-sm font-medium text-[#8EC0EA] num-tabular">
+                          {item.estimatedWaitFormatted}
+                        </p>
+                        {item.priorityCategory !== 'standard' && (
+                          <PriorityBadge priority={item.priorityCategory} />
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="py-16 text-white/50 text-base">
+                  No patients are waiting for this room right now.
                 </div>
-              ))
-            ) : (
-              <div className="py-16 text-center text-slate-500 text-xs">
-                No patients currently in the waiting line for this station.
-              </div>
-            )}
+              )}
+            </section>
           </div>
-        </div>
-      </div>
+        )}
+      </main>
     </div>
   );
 };

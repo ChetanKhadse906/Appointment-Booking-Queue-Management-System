@@ -1,37 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
-import {
-  UserPlus,
-  Search,
-  Stethoscope,
-  Building,
-  CheckCircle2,
-  ArrowLeft,
-  FileText,
-  User,
-  Phone,
-  Mail,
-  Printer,
-  Clock,
-} from 'lucide-react';
+import { ArrowLeft, Printer, Search } from 'lucide-react';
 
 const WalkInRegisterPage = () => {
-  const navigate = useNavigate();
-
-  // Mode: 'new' or 'existing'
   const [patientMode, setPatientMode] = useState('new');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [selectedPatient, setSelectedPatient] = useState(null);
 
-  // New patient fields
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('prefer_not_to_say');
 
-  // Medical selection
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [selectedDeptId, setSelectedDeptId] = useState('');
@@ -41,7 +23,6 @@ const WalkInRegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const [issuedTicket, setIssuedTicket] = useState(null);
 
-  // Load departments
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
@@ -52,14 +33,13 @@ const WalkInRegisterPage = () => {
             setSelectedDeptId(res.data.departments[0]._id);
           }
         }
-      } catch (err) {
-        toast.error('Failed to load departments');
+      } catch {
+        toast.error('Could not load departments.');
       }
     };
     fetchDepartments();
   }, []);
 
-  // Load doctors for selected department
   useEffect(() => {
     if (!selectedDeptId) return;
     const fetchDoctors = async () => {
@@ -67,20 +47,15 @@ const WalkInRegisterPage = () => {
         const res = await api.get(`/doctors?departmentId=${selectedDeptId}`);
         if (res.data.success) {
           setDoctors(res.data.doctors);
-          if (res.data.doctors.length > 0) {
-            setSelectedDoctorId(res.data.doctors[0]._id);
-          } else {
-            setSelectedDoctorId('');
-          }
+          setSelectedDoctorId(res.data.doctors[0]?._id || '');
         }
-      } catch (err) {
-        toast.error('Failed to load doctors');
+      } catch {
+        toast.error('Could not load doctors.');
       }
     };
     fetchDoctors();
   }, [selectedDeptId]);
 
-  // Search existing patients
   const handleSearch = async (query) => {
     setSearchQuery(query);
     if (!query || query.trim().length < 2) {
@@ -89,9 +64,7 @@ const WalkInRegisterPage = () => {
     }
     try {
       const res = await api.get(`/walk-ins/search-patient?query=${encodeURIComponent(query)}`);
-      if (res.data.success) {
-        setSearchResults(res.data.patients);
-      }
+      if (res.data.success) setSearchResults(res.data.patients);
     } catch (e) {
       console.error(e);
     }
@@ -100,7 +73,7 @@ const WalkInRegisterPage = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     if (!selectedDoctorId) {
-      toast.error('Please select an active doctor for this walk-in visit');
+      toast.error('Select a doctor for this walk-in visit.');
       return;
     }
 
@@ -114,14 +87,14 @@ const WalkInRegisterPage = () => {
 
       if (patientMode === 'existing') {
         if (!selectedPatient) {
-          toast.error('Please search and select an existing patient');
+          toast.error('Select a patient from the search results.');
           setLoading(false);
           return;
         }
         payload.patientId = selectedPatient._id;
       } else {
         if (!name.trim()) {
-          toast.error('Patient full name is required');
+          toast.error('Enter the patient’s full name.');
           setLoading(false);
           return;
         }
@@ -134,11 +107,11 @@ const WalkInRegisterPage = () => {
 
       const res = await api.post('/walk-ins', payload);
       if (res.data.success) {
-        toast.success(`Walk-in registered! Token: ${res.data.tokenNumber}`);
+        toast.success(`Walk-in registered. Token ${res.data.tokenNumber} issued.`);
         setIssuedTicket(res.data);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Walk-in registration failed');
+      toast.error(err.response?.data?.message || 'Walk-in registration failed.');
     } finally {
       setLoading(false);
     }
@@ -146,62 +119,62 @@ const WalkInRegisterPage = () => {
 
   const selectedDoctor = doctors.find((d) => d._id === selectedDoctorId);
 
-  // Success Ticket Receipt Screen
   if (issuedTicket) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16">
-        <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-2xl text-center space-y-6">
-          <div className="w-16 h-16 rounded-full bg-teal-100 text-teal-600 mx-auto flex items-center justify-center">
-            <CheckCircle2 className="w-10 h-10" />
-          </div>
-
+      <div className="max-w-md mx-auto px-4 sm:px-6 py-16">
+        <div className="bg-surface border border-line-strong rounded-ticket p-8 space-y-6 text-center">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-teal-600 uppercase tracking-wider">
-              Walk-in Registered
-            </span>
-            <h1 className="text-2xl font-black text-navy-900">
-              Queue Token Issued
-            </h1>
-            <p className="text-xs text-slate-500">
-              Provide this token number to the patient for waiting room tracking.
+            <h1 className="text-xl font-semibold text-ink">Queue ticket issued</h1>
+            <p className="text-sm text-ink-secondary">
+              Hand this slip or share the token number with the patient.
             </p>
           </div>
 
-          {/* Ticket Print Slip */}
-          <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-4">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
-              CareFlow Medical Center
-            </span>
-
-            <div className="text-6xl font-black text-navy-900 font-mono tracking-tight text-teal-900">
+          <div className="bg-canvas border border-dashed border-line-strong rounded-panel p-6 space-y-4">
+            <p className="text-xs text-ink-muted">CareFlow Medical Center</p>
+            <p className="text-[4rem] font-semibold leading-none tracking-[-0.03em] text-ink num-tabular">
               {issuedTicket.tokenNumber}
-            </div>
-
-            <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-slate-200">
-              <p>
-                Patient: <strong className="text-slate-800">{issuedTicket.queueEntry?.patientId?.name || name}</strong>
-              </p>
-              <p>
-                Doctor: <strong className="text-slate-800">{selectedDoctor?.userId?.name}</strong>
-              </p>
-              <p className="text-teal-700 font-bold">
-                {selectedDoctor?.roomNumber || 'Room 101'}
-              </p>
-              <p className="text-[10px] text-slate-400">
-                Issued: {new Date().toLocaleTimeString()}
-              </p>
-            </div>
+            </p>
+            <div className="ticket-divider" />
+            <dl className="text-sm space-y-1.5 text-left">
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Patient</dt>
+                <dd className="font-medium text-ink text-right">
+                  {issuedTicket.queueEntry?.patientId?.name || name}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Doctor</dt>
+                <dd className="font-medium text-ink text-right">
+                  {selectedDoctor?.userId?.name}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Room</dt>
+                <dd className="font-medium text-wayfinding-700 text-right">
+                  {selectedDoctor?.roomNumber || 'Room unassigned'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-muted">Issued</dt>
+                <dd className="text-ink-secondary num-tabular text-right">
+                  {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </dd>
+              </div>
+            </dl>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="no-print flex flex-col sm:flex-row gap-2.5">
             <button
+              type="button"
               onClick={() => window.print()}
-              className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2"
+              className="cf-btn-secondary flex-1"
             >
               <Printer className="w-4 h-4" />
-              <span>Print Slip</span>
+              Print slip
             </button>
             <button
+              type="button"
               onClick={() => {
                 setIssuedTicket(null);
                 setSelectedPatient(null);
@@ -209,17 +182,17 @@ const WalkInRegisterPage = () => {
                 setPhone('');
                 setNotes('');
               }}
-              className="flex-1 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition"
+              className="cf-btn-primary flex-1"
             >
-              Register Another Walk-in
+              Register another
             </button>
           </div>
 
           <Link
             to="/receptionist/dashboard"
-            className="block text-xs font-bold text-teal-600 hover:underline pt-2"
+            className="no-print inline-block text-sm font-medium text-wayfinding-600 hover:underline"
           >
-            Return to Reception Hub
+            Back to front desk
           </Link>
         </div>
       </div>
@@ -227,100 +200,102 @@ const WalkInRegisterPage = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Header */}
-      <div className="space-y-1">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <div className="space-y-2 border-b border-line pb-6">
         <Link
           to="/receptionist/dashboard"
-          className="text-xs font-bold text-teal-600 hover:underline inline-flex items-center gap-1 mb-2"
+          className="inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-ink transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Reception Dashboard</span>
+          <ArrowLeft className="w-4 h-4" />
+          Back to front desk
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-black text-navy-900">
-          Walk-in Patient Registration
+        <h1 className="text-2xl sm:text-3xl font-semibold text-ink tracking-[-0.02em]">
+          Register a walk-in patient
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500">
-          Register patients arriving without prior appointments and generate a synchronized queue token.
+        <p className="text-sm text-ink-secondary">
+          Add an arriving patient without a booking and issue a queue token.
         </p>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
-        {/* Patient Selection Tabs */}
-        <div className="flex border-b border-slate-200 pb-3 gap-3">
+      <form onSubmit={handleRegister} className="cf-panel p-6 sm:p-8 space-y-6">
+        {/* Underline tabs */}
+        <div className="flex gap-6 border-b border-line">
           <button
             type="button"
             onClick={() => setPatientMode('new')}
-            className={`px-4 py-2 text-xs font-bold rounded-xl transition ${
+            className={`pb-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
               patientMode === 'new'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'border-wayfinding-600 text-ink'
+                : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
-            New Patient Arrival
+            New patient
           </button>
           <button
             type="button"
             onClick={() => setPatientMode('existing')}
-            className={`px-4 py-2 text-xs font-bold rounded-xl transition ${
+            className={`pb-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
               patientMode === 'existing'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'border-wayfinding-600 text-ink'
+                : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
-            Search Existing Record
+            Existing record
           </button>
         </div>
 
-        {/* Existing Patient Lookup Mode */}
         {patientMode === 'existing' ? (
           <div className="space-y-3">
-            <label className="text-xs font-bold text-slate-700 uppercase">
-              Lookup Registered Patient
+            <label htmlFor="patient-lookup" className="cf-label">
+              Find registered patient
             </label>
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
+                id="patient-lookup"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Type name, phone number, or email..."
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                placeholder="Type name, phone, or email"
+                className="cf-input pl-9"
               />
             </div>
 
             {searchResults.length > 0 && (
-              <div className="border border-slate-200 rounded-2xl divide-y divide-slate-100 max-h-48 overflow-y-auto bg-white shadow-sm">
+              <div className="border border-line rounded-panel divide-y divide-line max-h-48 overflow-y-auto bg-surface">
                 {searchResults.map((p) => {
                   const isSelected = selectedPatient?._id === p._id;
                   return (
-                    <div
+                    <button
                       key={p._id}
+                      type="button"
                       onClick={() => setSelectedPatient(p)}
-                      className={`p-3 text-xs flex items-center justify-between cursor-pointer transition ${
-                        isSelected ? 'bg-teal-50 border-l-4 border-teal-600' : 'hover:bg-slate-50'
+                      className={`w-full px-4 py-3 text-sm flex items-center justify-between text-left transition-colors ${
+                        isSelected ? 'bg-wayfinding-50' : 'hover:bg-canvas'
                       }`}
                     >
                       <div>
-                        <p className="font-bold text-slate-900">{p.name}</p>
-                        <p className="text-[11px] text-slate-500">{p.phone || p.email}</p>
+                        <p className="font-medium text-ink">{p.name}</p>
+                        <p className="text-xs text-ink-muted">{p.phone || p.email}</p>
                       </div>
-                      <span className="text-[10px] font-bold text-teal-700">
+                      <span className="text-xs font-medium text-wayfinding-700">
                         {isSelected ? 'Selected' : 'Select'}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             )}
 
             {selectedPatient && (
-              <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 flex items-center justify-between">
-                <span>Selected: <strong>{selectedPatient.name}</strong> ({selectedPatient.phone || selectedPatient.email})</span>
+              <div className="px-4 py-3 bg-wayfinding-50 border border-wayfinding-200 rounded-control text-sm flex items-center justify-between gap-4">
+                <span className="text-ink">
+                  Selected: <strong>{selectedPatient.name}</strong>
+                </span>
                 <button
                   type="button"
                   onClick={() => setSelectedPatient(null)}
-                  className="text-xs text-teal-700 underline font-semibold"
+                  className="text-xs font-medium text-wayfinding-700 hover:underline"
                 >
                   Clear
                 </button>
@@ -328,51 +303,47 @@ const WalkInRegisterPage = () => {
             )}
           </div>
         ) : (
-          /* New Patient Registration Mode */
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Full Name *
+                <label htmlFor="walkin-name" className="cf-label">
+                  Full name
                 </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Patient Legal Name"
-                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
+                <input
+                  id="walkin-name"
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Patient’s full name"
+                  className="cf-input"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Contact Phone
+                <label htmlFor="walkin-phone" className="cf-label">
+                  Phone number (optional)
                 </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+1 555-010-0000"
-                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
+                <input
+                  id="walkin-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+1 555-010-0000"
+                  className="cf-input"
+                />
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+            <div className="sm:w-1/2">
+              <label htmlFor="walkin-gender" className="cf-label">
                 Gender
               </label>
               <select
+                id="walkin-gender"
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
-                className="w-full sm:w-1/2 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="cf-input"
               >
                 <option value="prefer_not_to_say">Prefer not to say</option>
                 <option value="female">Female</option>
@@ -383,38 +354,39 @@ const WalkInRegisterPage = () => {
           </div>
         )}
 
-        {/* Clinical Routing */}
-        <div className="space-y-4 pt-4 border-t border-slate-100">
+        <div className="space-y-4 pt-6 border-t border-line">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+              <label htmlFor="walkin-dept" className="cf-label">
                 Department
               </label>
               <select
+                id="walkin-dept"
                 value={selectedDeptId}
                 onChange={(e) => setSelectedDeptId(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="cf-input"
               >
                 {departments.map((d) => (
                   <option key={d._id} value={d._id}>
-                    {d.name} ({d.code})
+                    {d.name}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                Attending Physician *
+              <label htmlFor="walkin-doctor" className="cf-label">
+                Doctor
               </label>
               <select
+                id="walkin-doctor"
                 value={selectedDoctorId}
                 onChange={(e) => setSelectedDoctorId(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="cf-input"
               >
                 {doctors.map((d) => (
                   <option key={d._id} value={d._id}>
-                    {d.userId?.name} ({d.specialization}) - {d.roomNumber}
+                    {d.userId?.name} ({d.roomNumber})
                   </option>
                 ))}
               </select>
@@ -422,36 +394,28 @@ const WalkInRegisterPage = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-              Visit Complaint / Triage Note (Optional)
+            <label htmlFor="walkin-notes" className="cf-label">
+              Arrival note (optional)
             </label>
             <textarea
+              id="walkin-notes"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Acute joint pain, sore throat, or routine walk-in inquiry..."
-              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-            ></textarea>
+              placeholder="Brief reason for visit or intake note"
+              className="cf-input"
+            />
           </div>
         </div>
 
-        {/* Submit */}
         <button
-          type="button"
+          type="submit"
           disabled={loading}
-          onClick={handleRegister}
-          className="w-full py-3.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl shadow-md shadow-teal-600/30 transition flex items-center justify-center gap-2"
+          className="cf-btn-primary w-full py-3"
         >
-          {loading ? (
-            <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          ) : (
-            <>
-              <UserPlus className="w-4 h-4" />
-              <span>Issue Walk-in Queue Token</span>
-            </>
-          )}
+          {loading ? 'Issuing token...' : 'Issue walk-in token'}
         </button>
-      </div>
+      </form>
     </div>
   );
 };

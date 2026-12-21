@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import {
-  Activity,
-  Calendar,
-  Clock,
-  Sparkles,
-  LogOut,
-  User,
-  Shield,
-  Stethoscope,
-  ClipboardList,
-  Menu,
-  X,
-  Tv,
-} from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
+
+const CareFlowMark = () => (
+  <svg
+    width="26"
+    height="26"
+    viewBox="0 0 26 26"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <rect width="26" height="26" rx="6" fill="#1B4D7E" />
+    <path
+      d="M5 13H9L11.5 7.5L14.5 18.5L17 13H21"
+      stroke="#FFFFFF"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 const Navbar = ({ onOpenAI }) => {
   const { user, logout } = useAuth();
@@ -38,210 +45,200 @@ const Navbar = ({ onOpenAI }) => {
   };
 
   const navLinks = [
-    { label: 'Home', path: '/' },
-    { label: 'Public Queue Board', path: '/public-queue', icon: Tv },
+    { label: 'Lobby display', path: '/public-queue' },
   ];
 
   if (user) {
     if (user.role === 'patient') {
-      navLinks.push(
-        { label: 'Dashboard', path: '/patient/dashboard' },
-        { label: 'Book Appointment', path: '/patient/book' },
-        { label: 'My Appointments', path: '/patient/appointments' },
-        { label: 'Live Queue Tracker', path: '/patient/queue' }
+      navLinks.unshift(
+        { label: 'Overview', path: '/patient/dashboard' },
+        { label: 'Book visit', path: '/patient/book' },
+        { label: 'Appointments', path: '/patient/appointments' },
+        { label: 'Live queue', path: '/patient/queue' }
       );
     } else if (user.role === 'doctor') {
-      navLinks.push(
-        { label: 'Doctor Station', path: '/doctor/dashboard', icon: Stethoscope }
-      );
+      navLinks.unshift({ label: 'Consultation queue', path: '/doctor/dashboard' });
     } else if (user.role === 'receptionist') {
-      navLinks.push(
-        { label: 'Reception Dashboard', path: '/receptionist/dashboard' },
-        { label: 'Register Walk-in', path: '/receptionist/walk-in' }
+      navLinks.unshift(
+        { label: 'Front desk', path: '/receptionist/dashboard' },
+        { label: 'Register walk-in', path: '/receptionist/walk-in' }
       );
     } else if (user.role === 'admin') {
-      navLinks.push(
-        { label: 'Admin Console', path: '/admin/dashboard', icon: Shield }
-      );
+      navLinks.unshift({ label: 'Administration', path: '/admin/dashboard' });
     }
   }
 
   return (
-    <nav className="bg-white/95 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          {/* Brand */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-700 to-teal-500 flex items-center justify-center text-white shadow-md shadow-teal-500/20 group-hover:scale-105 transition-transform">
-              <Activity className="w-6 h-6" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-lg sm:text-xl tracking-tight text-navy-900 flex items-center gap-1.5">
-                CareFlow <span className="text-teal-600">AI</span>
+    <header className="no-print bg-surface border-b border-line sticky top-0 z-40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex justify-between h-16 items-center gap-4">
+          <div className="flex items-center gap-8 min-w-0">
+            <Link to="/" className="flex items-center gap-2.5 shrink-0">
+              <CareFlowMark />
+              <span className="font-semibold text-[17px] tracking-tight text-ink">
+                CareFlow
               </span>
-              <span className="text-[10px] text-slate-500 -mt-1 font-medium tracking-wide">
-                Smart Queue & Appointments
-              </span>
-            </div>
-          </Link>
+            </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => {
-              const isActive = location.pathname === link.path;
-              const Icon = link.icon;
-              return (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-lg transition flex items-center gap-1.5 ${
-                    isActive
-                      ? 'bg-teal-50 text-teal-700 font-semibold'
-                      : 'text-slate-600 hover:text-navy-900 hover:bg-slate-100'
-                  }`}
-                >
-                  {Icon && <Icon className="w-4 h-4 text-teal-600" />}
-                  {link.label}
-                </Link>
-              );
-            })}
+            <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+              {navLinks.map((link) => {
+                const isActive = location.pathname === link.path;
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className={`px-3 py-1.5 text-sm rounded-control transition-colors ${
+                      isActive
+                        ? 'bg-wayfinding-50 text-wayfinding-700 font-medium'
+                        : 'text-ink-secondary hover:text-ink hover:bg-subtle'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
-          {/* Right Action Area */}
-          <div className="hidden md:flex items-center gap-3">
-            {/* AI Assistant Button */}
+          <div className="hidden md:flex items-center gap-3 shrink-0">
             <button
+              type="button"
               onClick={onOpenAI}
-              className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-teal-50 to-emerald-50 hover:from-teal-100 hover:to-emerald-100 text-teal-800 text-xs font-semibold rounded-lg border border-teal-200 transition shadow-xs"
-              title="Open Vertex AI Healthcare Assistant"
+              className="cf-btn-quiet"
             >
-              <Sparkles className="w-4 h-4 text-teal-600" />
-              <span>Ask AI Guide</span>
+              Clinic guide
             </button>
 
             {user ? (
-              <div className="flex items-center gap-3 pl-2 border-l border-slate-200">
+              <div className="flex items-center gap-2 pl-3 border-l border-line">
                 <Link
                   to={getDashboardPath()}
-                  className="flex items-center gap-2 py-1 px-2 rounded-lg hover:bg-slate-100 transition text-left"
+                  className="flex items-center gap-2.5 py-1 px-2 rounded-control hover:bg-subtle transition-colors"
                 >
-                  <div className="w-8 h-8 rounded-full bg-navy-800 text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs">
-                    {user.name.charAt(0)}
+                  <div className="w-7 h-7 rounded-full bg-wayfinding-600 text-white flex items-center justify-center font-medium text-xs">
+                    {user.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="hidden lg:block leading-tight">
-                    <p className="text-xs font-bold text-slate-800 truncate max-w-[120px]">
+                    <p className="text-sm font-medium text-ink truncate max-w-[140px]">
                       {user.name}
                     </p>
-                    <span className="text-[10px] uppercase font-semibold text-teal-600 tracking-wider">
+                    <p className="text-xs text-ink-muted capitalize">
                       {user.role}
-                    </span>
+                    </p>
                   </div>
                 </Link>
 
                 <button
+                  type="button"
                   onClick={() => {
                     logout();
                     navigate('/');
                   }}
-                  className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                  title="Log Out"
+                  className="p-2 text-ink-muted hover:text-triage-emergency hover:bg-triage-emergencyBg rounded-control transition-colors"
+                  aria-label="Sign out"
+                  title="Sign out"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-navy-900 rounded-lg transition"
-                >
-                  Sign In
+              <div className="flex items-center gap-2 pl-3 border-l border-line">
+                <Link to="/login" className="cf-btn-quiet">
+                  Sign in
                 </Link>
-                <Link
-                  to="/register"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm shadow-teal-600/30 transition"
-                >
-                  Register
+                <Link to="/patient/book" className="cf-btn-primary">
+                  Book a visit
                 </Link>
               </div>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
           <div className="flex md:hidden items-center gap-2">
             <button
-              onClick={onOpenAI}
-              className="p-2 text-teal-700 bg-teal-50 rounded-lg border border-teal-200"
-              title="Open AI Guide"
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
-            <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-slate-600 hover:text-navy-900"
+              className="p-2 text-ink-secondary hover:text-ink rounded-control"
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-2 shadow-lg">
-          {navLinks.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-100 hover:text-navy-900"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <div className="md:hidden border-t border-line bg-surface px-4 py-4 space-y-1">
+          {navLinks.map((link) => {
+            const isActive = location.pathname === link.path;
+            return (
+              <Link
+                key={link.path}
+                to={link.path}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3 py-2.5 rounded-control text-sm font-medium ${
+                  isActive
+                    ? 'bg-wayfinding-50 text-wayfinding-700'
+                    : 'text-ink-secondary hover:bg-subtle hover:text-ink'
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
 
-          <div className="pt-4 border-t border-slate-100 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenAI();
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-control text-sm font-medium text-ink-secondary hover:bg-subtle"
+          >
+            Clinic guide
+          </button>
+
+          <div className="pt-3 mt-3 border-t border-line">
             {user ? (
-              <div className="space-y-2">
-                <div className="px-3 py-2 bg-slate-50 rounded-lg flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-sm text-slate-800">{user.name}</p>
-                    <p className="text-xs text-teal-600 uppercase font-semibold">{user.role}</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      logout();
-                      setMobileMenuOpen(false);
-                      navigate('/');
-                    }}
-                    className="text-xs text-red-600 font-semibold px-2 py-1 rounded bg-red-50"
-                  >
-                    Log Out
-                  </button>
+              <div className="flex items-center justify-between px-3 py-2">
+                <div>
+                  <p className="text-sm font-medium text-ink">{user.name}</p>
+                  <p className="text-xs text-ink-muted capitalize">{user.role}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setMobileMenuOpen(false);
+                    navigate('/');
+                  }}
+                  className="text-sm font-medium text-triage-emergency hover:underline"
+                >
+                  Sign out
+                </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 pt-2">
+              <div className="grid grid-cols-2 gap-2 pt-1">
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-center py-2 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg"
+                  className="cf-btn-secondary w-full"
                 >
-                  Sign In
+                  Sign in
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-center py-2 text-sm font-semibold text-white bg-teal-600 rounded-lg"
+                  className="cf-btn-primary w-full"
                 >
-                  Register
+                  Create account
                 </Link>
               </div>
             )}
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 };
 
